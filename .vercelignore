@@ -1,0 +1,6 @@
+venv/
+.git/
+scratch/
+run.bat
+**/__pycache__/
+*.pyc

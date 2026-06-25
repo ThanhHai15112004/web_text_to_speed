@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PTH AI - Chuyển văn bản thành giọng nói</title>
+    <meta name="description"
+        content="Chuyển đổi văn bản thành giọng đọc tự nhiên chất lượng cao. Phát triển bởi Nguyễn Thanh Hải.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <span class="material-icons-round logo-icon">graphic_eq</span>
+                <div class="logo-text">
+                    <h1>PTH <span class="accent-text">AI</span></h1>
+                    <p>AI Speech Studio</p>
+                </div>
+            </div>
+            <nav class="header-nav">
+                <a href="#" class="nav-link active">Trang chủ</a>
+                <a href="#about-creator" class="nav-link">Giới thiệu</a>
+            </nav>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="app-tabs-container">
+            <button class="tab-btn active" data-tab="tab-tts">
+                <span class="material-icons-round">text_fields</span>
+                <span>Văn bản sang Giọng nói (TTS)</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-stt">
+                <span class="material-icons-round">mic</span>
+                <span>Giọng nói sang Chữ (STT)</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-v2v">
+                <span class="material-icons-round">swap_calls</span>
+                <span>Chuyển đổi Giọng nói (V2V)</span>
+            </button>
+        </div>
+
+        <!-- Main Workspace -->
+        <main class="workspace-container">
+            <!-- TAB 1: TEXT TO SPEECH (TTS) -->
+            <div id="tab-tts" class="tab-content active">
+                <!-- Left Column: Voice Picker Panel -->
+                <section class="panel voice-panel">
+                    <!-- Language Selector -->
+                    <div class="selection-section">
+                        <label class="section-label">Chọn ngôn ngữ</label>
+                        <div class="custom-dropdown" id="lang-dropdown">
+                            <div class="dropdown-trigger" id="lang-dropdown-trigger">
+                                <img id="lang-dropdown-flag" src="https://flagcdn.com/w40/vn.png" class="flag-img"
+                                    alt="Flag">
+                                <span id="lang-dropdown-text">Tiếng Việt (Việt Nam)</span>
+                                <span class="material-icons-round dropdown-arrow">expand_more</span>
+                            </div>
+                            <div class="dropdown-menu" id="lang-dropdown-menu">
+                                <div class="dropdown-search-wrapper">
+                                    <span class="material-icons-round search-icon">search</span>
+                                    <input type="text" id="lang-search-input" placeholder="Tìm kiếm ngôn ngữ..."
+                                        autocomplete="off">
+                                </div>
+                                <div class="dropdown-options" id="lang-dropdown-options">
+                                    <!-- Populated dynamically by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="filters-section">
+                        <label class="section-label">Bộ lọc giọng nói</label>
+                        <div class="filters-grid">
+                            <div class="filter-field">
+                                <div class="select-wrapper">
+                                    <select id="filter-gender">
+                                        <option value="all" selected>Giới tính: Tất cả</option>
+                                        <option value="Male">Nam</option>
+                                        <option value="Female">Nữ</option>
+                                    </select>
+                                    <span class="material-icons-round select-arrow">expand_more</span>
+                                </div>
+                            </div>
+                            <div class="filter-field">
+                                <div class="select-wrapper">
+                                    <select id="filter-age">
+                                        <option value="all" selected>Độ tuổi: Tất cả</option>
+                                        <option value="young">Trẻ em</option>
+                                        <option value="adult">Trưởng thành</option>
+                                        <option value="senior">Trung niên / Già</option>
+                                    </select>
+                                    <span class="material-icons-round select-arrow">expand_more</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Voice List Label -->
+                    <div class="voice-list-header">
+                        <span class="section-label">Chọn giọng nói</span>
+                        <span class="voice-count" id="voice-count-badge">0 giọng đọc</span>
+                    </div>
+
+                    <!-- Scrollable Voice Card Container -->
+                    <div class="voice-cards-container" id="voice-cards-container">
+                        <!-- Dynamic Voice Cards render here -->
+                        <div class="voice-loading-placeholder">
+                            <span class="material-icons-round loading-spinner">sync</span>
+                            <p>Đang tải danh sách giọng đọc...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Right Column: Editor and Timeline Playbar -->
+                <section class="editor-column">
+                    <!-- Parameters Settings Bar -->
+                    <div class="settings-bar">
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">speed</span>
+                            <label>Tốc độ:</label>
+                            <select id="select-speed">
+                                <option value="-50%">0.5x</option>
+                                <option value="-30%">0.7x</option>
+                                <option value="-10%">0.9x</option>
+                                <option value="+0%" selected>1.0x</option>
+                                <option value="+10%">1.1x</option>
+                                <option value="+20%">1.2x</option>
+                                <option value="+50%">1.5x</option>
+                                <option value="+100%">2.0x</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">height</span>
+                            <label>Cao độ:</label>
+                            <select id="select-pitch">
+                                <option value="-15Hz">Trầm (-15Hz)</option>
+                                <option value="-8Hz">Thấp (-8Hz)</option>
+                                <option value="+0Hz" selected>Mặc định</option>
+                                <option value="+8Hz">Thanh (+8Hz)</option>
+                                <option value="+15Hz">Cao (+15Hz)</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">volume_up</span>
+                            <label>Âm lượng:</label>
+                            <select id="select-volume">
+                                <option value="-40%">60%</option>
+                                <option value="-20%">80%</option>
+                                <option value="+0%" selected>100% (Mặc định)</option>
+                                <option value="+20%">120%</option>
+                                <option value="+40%">140%</option>
+                            </select>
+                        </div>
+                        <div class="setting-item badge-item">
+                            <span class="material-icons-round badge-icon">graphic_eq</span>
+                            <span>128 kbps</span>
+                        </div>
+                        <div class="setting-item badge-item">
+                            <span class="material-icons-round badge-icon">audio_file</span>
+                            <span>mp3</span>
+                        </div>
+                    </div>
+
+                    <!-- Main Text Editor Card -->
+                    <div class="panel editor-card">
+                        <div class="editor-card-header">
+                            <div class="editor-title-group">
+                                <span class="material-icons-round">edit_note</span>
+                                <h3>Văn bản cần đọc</h3>
+                            </div>
+                            <button type="button" id="btn-sample-text" class="btn-sample" title="Chèn văn bản mẫu">
+                                <span class="material-icons-round">description</span>
+                                <span>Sử dụng văn bản mẫu</span>
+                            </button>
+                        </div>
+
+                        <textarea id="text-input" placeholder="Nhập hoặc dán nội dung văn bản của bạn tại đây..."
+                            maxlength="5000"></textarea>
+
+                        <div class="editor-card-footer">
+                            <button type="button" id="btn-clear-text" class="btn-clear" title="Xóa toàn bộ văn bản">
+                                <span class="material-icons-round">delete</span>
+                                <span>XÓA</span>
+                            </button>
+                            <div class="character-count">
+                                <span id="char-current">0</span>/<span id="char-max">5000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Professional Audio Player & Convert Buttons -->
+                    <div class="panel playbar-card">
+                        <!-- Progress Timeline -->
+                        <div class="playbar-timeline-container">
+                            <span class="time-label" id="player-time-current">00:00</span>
+                            <div class="timeline-slider-wrapper">
+                                <div class="timeline-bar" id="timeline-progress"></div>
+                                <input type="range" id="player-seek" min="0" max="100" value="0">
+                            </div>
+                            <span class="time-label" id="player-time-total">00:00</span>
+                        </div>
+
+                        <!-- Actions and Audio playback buttons -->
+                        <div class="playbar-controls-container">
+                            <!-- Left Status Text -->
+                            <div class="playbar-left-status" id="convert-status-text">
+                                Sẵn sàng
+                            </div>
+
+                            <!-- Center Playback Control Buttons -->
+                            <div class="playback-buttons">
+                                <button type="button" id="btn-rewind" class="btn-control-circle" title="Tua lại 10 giây">
+                                    <span class="material-icons-round">replay_10</span>
+                                </button>
+                                <button type="button" id="btn-play-pause-main" class="btn-play-main"
+                                    title="Phát / Tạm dừng">
+                                    <span class="material-icons-round" id="play-pause-icon">play_arrow</span>
+                                </button>
+                                <button type="button" id="btn-forward" class="btn-control-circle" title="Tua tới 10 giây">
+                                    <span class="material-icons-round">forward_10</span>
+                                </button>
+                            </div>
+
+                            <!-- Right Convert and Download buttons -->
+                            <div class="playback-actions">
+                                <button type="button" id="btn-convert" class="btn btn-primary">
+                                    <span class="material-icons-round">play_circle</span>
+                                    <span>CHUYỂN THÀNH GIỌNG NÓI</span>
+                                </button>
+                                <button type="button" id="btn-download" class="btn btn-success" disabled>
+                                    <span class="material-icons-round">download</span>
+                                    <span>Tải về</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <audio id="audio-element" style="display: none;"></audio>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB 2: SPEECH TO TEXT (STT) -->
+            <div id="tab-stt" class="tab-content">
+                <!-- Left Column: Audio Input Panel -->
+                <section class="panel voice-panel" style="gap: 20px;">
+                    <div class="selection-section">
+                        <label class="section-label">1. Tải lên tệp âm thanh</label>
+                        <div class="upload-drag-area" id="stt-upload-area">
+                            <span class="material-icons-round upload-icon" style="font-size: 40px; color: var(--primary);">cloud_upload</span>
+                            <p class="upload-text" style="font-size: 13.5px; font-weight: 600; margin-top: 8px; color: var(--text-main);">Kéo thả tệp âm thanh vào đây</p>
+                            <p class="upload-hint" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">hoặc chọn tệp .wav (chọn .mp3 / .ogg nếu hệ thống đã cài FFmpeg)</p>
+                            <input type="file" id="stt-file-input" accept="audio/*" style="display: none;">
+                        </div>
+                        <div class="selected-file-info" id="stt-file-info" style="display: none; align-items: center; justify-content: space-between; padding: 10px 14px; background-color: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-sm); margin-top: 10px;">
+                            <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                <span class="material-icons-round" style="color: var(--primary);">audiotrack</span>
+                                <span class="file-name" id="stt-file-name" style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">audio.mp3</span>
+                            </div>
+                            <button type="button" class="btn-remove-file" id="btn-stt-remove-file" style="background: none; border: none; cursor: pointer; color: var(--danger); display: flex; align-items: center;">
+                                <span class="material-icons-round" style="font-size: 18px;">close</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+                        <label class="section-label">2. Hoặc ghi âm qua Microphone</label>
+                        <div class="recording-container" style="display: flex; flex-direction: column; align-items: center; padding: 20px; background-color: var(--bg-secondary); border: 1px dashed var(--border-color); border-radius: var(--radius-sm); gap: 12px; margin-top: 8px;">
+                            <button type="button" class="btn-record-large" id="btn-stt-record" style="width: 56px; height: 56px; border-radius: 50%; background-color: var(--primary); color: white; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0, 102, 254, 0.2); transition: var(--transition);">
+                                <span class="material-icons-round record-icon" style="font-size: 28px;">mic</span>
+                            </button>
+                            <div class="recording-status" id="stt-record-status" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Nhấp để ghi âm trực tiếp</div>
+                            <div class="voice-wave-animation" id="stt-wave-animation" style="display: none; align-items: center; gap: 3px; height: 20px;">
+                                <div class="wave-bar" style="width: 3px; height: 8px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 16px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.15s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 10px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.3s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 18px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.45s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 6px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.6s;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary" id="btn-stt-transcribe" style="width: 100%; justify-content: center; padding: 12px; margin-top: 10px;">
+                        <span class="material-icons-round">spellcheck</span>
+                        <span>BẮT ĐẦU CHUYỂN THÀNH CHỮ</span>
+                    </button>
+                </section>
+
+                <!-- Right Column: Text Output Panel -->
+                <section class="editor-column">
+                    <div class="panel editor-card" style="height: 100%; min-height: 520px; display: flex; flex-direction: column;">
+                        <div class="editor-card-header">
+                            <div class="editor-title-group">
+                                <span class="material-icons-round">receipt_long</span>
+                                <h3>Văn bản kết quả nhận dạng</h3>
+                            </div>
+                        </div>
+
+                        <textarea id="stt-text-output" placeholder="Văn bản sau khi dịch từ giọng nói sẽ hiển thị ở đây..." readonly style="width: 100%; flex-grow: 1; min-height: 380px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; font-size: 15px; line-height: 1.6; color: var(--text-main); resize: none; outline: none; background-color: var(--bg-secondary);"></textarea>
+
+                        <div class="editor-card-footer" style="display: flex; gap: 10px; justify-content: flex-start; margin-top: 14px;">
+                            <button type="button" id="btn-stt-copy" class="btn-clear" style="color: var(--primary); border-color: var(--primary-border);" title="Sao chép văn bản">
+                                <span class="material-icons-round">content_copy</span>
+                                <span>SAO CHÉP</span>
+                            </button>
+                            <button type="button" id="btn-stt-download-txt" class="btn-clear" title="Tải về file văn bản .txt">
+                                <span class="material-icons-round">download_for_offline</span>
+                                <span>TẢI FILE TXT</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB 3: VOICE TO VOICE (V2V) -->
+            <div id="tab-v2v" class="tab-content">
+                <!-- Left Column: Voice Picker & Upload/Record Panel -->
+                <section class="panel voice-panel" style="gap: 16px;">
+                    <!-- Target AI Voice Select -->
+                    <div class="selection-section">
+                        <label class="section-label">1. Chọn giọng nói AI đích</label>
+                        <div class="select-wrapper">
+                            <select id="v2v-voice-select" style="width: 100%; padding: 10px 12px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background-color: var(--bg-secondary); color: var(--text-main); appearance: none; outline: none; cursor: pointer;">
+                                <!-- Populated dynamically by JS -->
+                            </select>
+                            <span class="material-icons-round select-arrow" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-muted); font-size: 18px;">expand_more</span>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+                        <label class="section-label">2. Tải lên tệp giọng nói của bạn</label>
+                        <div class="upload-drag-area" id="v2v-upload-area">
+                            <span class="material-icons-round upload-icon" style="font-size: 40px; color: var(--primary);">cloud_upload</span>
+                            <p class="upload-text" style="font-size: 13.5px; font-weight: 600; margin-top: 8px; color: var(--text-main);">Kéo thả tệp giọng nói vào đây</p>
+                            <p class="upload-hint" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">hoặc chọn tệp .wav (chọn .mp3 / .ogg nếu hệ thống đã cài FFmpeg)</p>
+                            <input type="file" id="v2v-file-input" accept="audio/*" style="display: none;">
+                        </div>
+
+                        <div class="selected-file-info" id="v2v-file-info" style="display: none; align-items: center; justify-content: space-between; padding: 10px 14px; background-color: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-sm); margin-top: 10px;">
+                            <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                <span class="material-icons-round" style="color: var(--primary);">audiotrack</span>
+                                <span class="file-name" id="v2v-file-name" style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">my_voice.mp3</span>
+                            </div>
+                            <button type="button" class="btn-remove-file" id="btn-v2v-remove-file" style="background: none; border: none; cursor: pointer; color: var(--danger); display: flex; align-items: center;">
+                                <span class="material-icons-round" style="font-size: 18px;">close</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+                        <label class="section-label">3. Hoặc ghi âm trực tiếp bằng Micro</label>
+                        <div class="recording-container" style="display: flex; flex-direction: column; align-items: center; padding: 20px; background-color: var(--bg-secondary); border: 1px dashed var(--border-color); border-radius: var(--radius-sm); gap: 12px; margin-top: 8px;">
+                            <button type="button" class="btn-record-large" id="btn-v2v-record" style="width: 56px; height: 56px; border-radius: 50%; background-color: var(--primary); color: white; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0, 102, 254, 0.2); transition: var(--transition);">
+                                <span class="material-icons-round record-icon" style="font-size: 28px;">mic</span>
+                            </button>
+                            <div class="recording-status" id="v2v-record-status" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Nhấp để ghi âm trực tiếp</div>
+                            <div class="voice-wave-animation" id="v2v-wave-animation" style="display: none; align-items: center; gap: 3px; height: 20px;">
+                                <div class="wave-bar" style="width: 3px; height: 8px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 16px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.15s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 10px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.3s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 18px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.45s;"></div>
+                                <div class="wave-bar" style="width: 3px; height: 6px; background-color: var(--primary); border-radius: 2px; animation: bounceWave 0.6s infinite alternate 0.6s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Right Column: Settings Bar, Conversion Progress and Playbar -->
+                <section class="editor-column">
+                    <!-- Parameters Settings Bar -->
+                    <div class="settings-bar">
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">speed</span>
+                            <label>Tốc độ:</label>
+                            <select id="v2v-select-speed">
+                                <option value="-50%">0.5x</option>
+                                <option value="-30%">0.7x</option>
+                                <option value="-10%">0.9x</option>
+                                <option value="+0%" selected>1.0x</option>
+                                <option value="+10%">1.1x</option>
+                                <option value="+20%">1.2x</option>
+                                <option value="+50%">1.5x</option>
+                                <option value="+100%">2.0x</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">height</span>
+                            <label>Cao độ:</label>
+                            <select id="v2v-select-pitch">
+                                <option value="-15Hz">Trầm (-15Hz)</option>
+                                <option value="-8Hz">Thấp (-8Hz)</option>
+                                <option value="+0Hz" selected>Mặc định</option>
+                                <option value="+8Hz">Thanh (+8Hz)</option>
+                                <option value="+15Hz">Cao (+15Hz)</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <span class="material-icons-round setting-icon">volume_up</span>
+                            <label>Âm lượng:</label>
+                            <select id="v2v-select-volume">
+                                <option value="-40%">60%</option>
+                                <option value="-20%">80%</option>
+                                <option value="+0%" selected>100% (Mặc định)</option>
+                                <option value="+20%">120%</option>
+                                <option value="+40%">140%</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Main Conversion Console Card -->
+                    <div class="panel editor-card" style="min-height: 240px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px;">
+                        <span class="material-icons-round" style="font-size: 56px; color: var(--primary); background-color: var(--primary-light); padding: 16px; border-radius: 50%;">swap_calls</span>
+                        <p style="font-size: 14.5px; color: var(--text-muted); font-weight: 600; text-align: center; max-width: 380px; line-height: 1.5;">
+                            Ghi âm Micro hoặc tải lên tệp giọng nói của bạn ở cột trái, chọn giọng AI đích, sau đó nhấn nút chuyển đổi bên dưới.
+                        </p>
+                        <button type="button" class="btn btn-primary" id="btn-v2v-convert" style="padding: 12px 32px; font-size: 14px;">
+                            <span class="material-icons-round">sync</span>
+                            <span>CHUYỂN ĐỔI GIỌNG NÓI (V2V)</span>
+                        </button>
+                    </div>
+
+                    <!-- Timeline Playbar for V2V -->
+                    <div class="panel playbar-card">
+                        <!-- Progress Timeline -->
+                        <div class="playbar-timeline-container">
+                            <span class="time-label" id="v2v-time-current">00:00</span>
+                            <div class="timeline-slider-wrapper">
+                                <div class="timeline-bar" id="v2v-timeline-progress"></div>
+                                <input type="range" id="v2v-player-seek" min="0" max="100" value="0">
+                            </div>
+                            <span class="time-label" id="v2v-time-total">00:00</span>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="playbar-controls-container">
+                            <!-- Left Status -->
+                            <div class="playbar-left-status" id="v2v-status-text">
+                                Sẵn sàng
+                            </div>
+
+                            <!-- Playback Control Buttons -->
+                            <div class="playback-buttons">
+                                <button type="button" id="btn-v2v-rewind" class="btn-control-circle" title="Tua lại 10 giây">
+                                    <span class="material-icons-round">replay_10</span>
+                                </button>
+                                <button type="button" id="btn-v2v-play-pause" class="btn-play-main" title="Phát / Tạm dừng">
+                                    <span class="material-icons-round" id="v2v-play-pause-icon">play_arrow</span>
+                                </button>
+                                <button type="button" id="btn-v2v-forward" class="btn-control-circle" title="Tua tới 10 giây">
+                                    <span class="material-icons-round">forward_10</span>
+                                </button>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="playback-actions">
+                                <button type="button" id="btn-v2v-download" class="btn btn-success" disabled>
+                                    <span class="material-icons-round">download</span>
+                                    <span>Tải về</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <audio id="v2v-audio-element" style="display: none;"></audio>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Developer Profile Section (Nguyễn Thanh Hải) -->
+        <section class="panel about-creator-panel" id="about-creator">
+            <div class="about-header">
+                <span class="material-icons-round info-icon">info</span>
+                <h2>Về dự án PTH AI & Nhà phát triển</h2>
+            </div>
+            <div class="about-content-grid">
+                <div class="creator-avatar-column">
+                    <div class="creator-avatar-circle">
+                        <span class="material-icons-round">psychology</span>
+                    </div>
+                    <h3>Nguyễn Thanh Hải</h3>
+                    <p class="role-title">Người sáng lập PTH AI</p>
+                </div>
+                <div class="creator-bio-column">
+                    <p><strong>PTH AI</strong> là một giải pháp trực quan chất lượng cao giúp chuyển đổi văn bản thành
+                        giọng đọc (Text-to-Speech) thông qua việc ứng dụng công nghệ trí tuệ nhân tạo (AI Neural) tiên
+                        tiến nhất hiện nay. Công cụ được nghiên cứu, thiết kế và phát triển bởi lập trình viên
+                        <strong>Nguyễn Thanh Hải</strong>.</p>
+                    <p>PTH AI hướng tới việc cung cấp trải nghiệm chuyển giọng nói tự nhiên, mượt mà và cảm xúc như
+                        người thật, phục vụ đắc lực cho các nhu cầu như:</p>
+                    <ul class="creator-highlights">
+                        <li>
+                            <span class="material-icons-round check-icon">check_circle</span>
+                            <span>Sản xuất sách nói (Audiobooks) và học tập trực tuyến.</span>
+                        </li>
+                        <li>
+                            <span class="material-icons-round check-icon">check_circle</span>
+                            <span>Lồng tiếng video, làm thuyết minh phim và nội dung đa phương tiện.</span>
+                        </li>
+                        <li>
+                            <span class="material-icons-round check-icon">check_circle</span>
+                            <span>Tối ưu hóa khả năng tiếp cận thông tin cho người khiếm thị.</span>
+                        </li>
+                    </ul>
+                    <p class="creator-quote">"Chúng tôi tin rằng công nghệ giọng nói AI nên được phổ cập, dễ tiếp cận và
+                        hoàn toàn tự nhiên để thu hẹp khoảng cách giữa con người và máy tính." – <em>Thanh Hải</em></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h3>PTH AI</h3>
+                    <p>Hệ thống chuyển văn bản thành giọng nói thông minh.</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#about-creator">Về chúng tôi</a>
+                    <a href="#">Điều khoản sử dụng</a>
+                    <a href="#">Liên hệ hỗ trợ</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 PTH AI. Tất cả các quyền được bảo lưu. Thiết kế và phát triển bởi Nguyễn Thanh Hải.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast">
+        <span class="material-icons-round toast-icon" id="toast-icon">info</span>
+        <span class="toast-message" id="toast-message">Đang xử lý...</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
